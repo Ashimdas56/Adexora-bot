@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Shohoj World - User Panel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col">
+
+<header class="bg-gradient-to-r from-purple-700 to-pink-500 text-white p-4 flex items-center space-x-4 shadow-lg">
+  <img id="userPhoto" src="https://via.placeholder.com/50" class="w-12 h-12 rounded-full border-2 border-white"/>
+  <div>
+    <h1 id="userName" class="text-lg font-bold">Guest User</h1>
+    <p id="userUsername" class="text-sm opacity-80">@guest</p>
+  </div>
+</header>
+
+<main class="p-4 flex-grow max-w-3xl mx-auto w-full space-y-4">
+  <section class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+    <div class="bg-white rounded-xl p-4 shadow text-center">
+      <p class="text-sm text-gray-500">মোট ব্যালেন্স</p>
+      <p id="balance" class="text-2xl font-bold text-purple-700">0.00 ৳</p>
+    </div>
+    <div class="bg-white rounded-xl p-4 shadow text-center">
+      <p class="text-sm text-gray-500">মোট অ্যাড</p>
+      <p id="totalAds" class="text-2xl font-bold text-pink-600">0</p>
+    </div>
+    <div class="bg-white rounded-xl p-4 shadow text-center">
+      <p class="text-sm text-gray-500">টাস্ক সম্পন্ন</p>
+      <p id="tasks" class="text-2xl font-bold text-purple-700">0</p>
+    </div>
+    <div class="bg-white rounded-xl p-4 shadow text-center">
+      <p class="text-sm text-gray-500">দেখা অ্যাড</p>
+      <p id="adsWatched" class="text-2xl font-bold text-pink-600">0</p>
+    </div>
+  </section>
+
+  <section class="bg-white p-6 rounded-xl shadow text-center">
+    <p class="mb-4 text-lg font-semibold text-gray-600">বিজ্ঞাপন দেখে আয় করুন</p>
+    <button id="watchAd" class="bg-purple-700 hover:bg-purple-800 text-white font-bold py-4 px-6 rounded-lg shadow-lg w-full max-w-xs mx-auto">
+      🎥 Start Task
+    </button>
+  </section>
+
+  <div id="adexora-container" class="mt-4"></div>
+</main>
+
+<script>
+  // ===================== Firebase =====================
+  const firebaseConfig = {
+    apiKey: "AIzaSyCIXnYmJJ0bNQWjt9PhdWuocEcEInRgyaw",
+    authDomain: "adexora-10842.firebaseapp.com",
+    databaseURL: "https://adexora-10842-default-rtdb.firebaseio.com",
+    projectId: "adexora-10842",
+    storageBucket: "adexora-10842.firebasestorage.app",
+    messagingSenderId: "148442438921",
+    appId: "1:148442438921:web:d2cc7dc8e030dfccc087d8"
+  };
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+
+  // ===================== User Info =====================
+  let user = {
+    id:"guest", name:"Guest", username:"guest",
+    photo:"https://via.placeholder.com/50",
+    balance:0, totalAds:0, tasks:0, adsWatched:0
+  };
+
+  if(window.Telegram?.WebApp?.initDataUnsafe?.user){
+    let tg = window.Telegram.WebApp.initDataUnsafe.user;
+    user.id = tg.id.toString();
+    user.name = tg.first_name + (tg.last_name ? " " + tg.last_name : "");
+    user.username = tg.username || "guest";
+    user.photo = tg.photo_url || "https://via.placeholder.com/50";
+  }
+
+  document.getElementById("userName").innerText = user.name;
+  document.getElementById("userUsername").innerText = "@" + user.username;
+  document.getElementById("userPhoto").src = user.photo;
+
+  // ===================== Load User from Firebase =====================
+  const userRef = db.ref("users/" + user.id);
+  userRef.once("value").then(snapshot => {
+    if(snapshot.exists()){
+      user = {...user, ...snapshot.val()};
+    }
+    updateUI();
+  });
+
+  function saveUser() {
+    userRef.set(user);
+  }
+
+  function updateUI() {
+    document.getElementById("balance").innerText = user.balance.toFixed(2) + " ৳";
+    document.getElementById("totalAds").innerText = user.totalAds;
+    document.getElementById("tasks").innerText = user.tasks;
+    document.getElementById("adsWatched").innerText = user.adsWatched;
+  }
+
+  // ===================== Start Task Button =====================
+  document.getElementById("watchAd").addEventListener("click", () => {
+    // আগের অ্যাড ক্লিয়ার
+    document.getElementById("adexora-container").innerHTML = "";
+
+    // Adexora স্ক্রিপ্ট লোড
+    let script = document.createElement("script");
+    script.src = "https://adexora.com/cdn/ads.js?id=459";
+    document.getElementById("adexora-container").appendChild(script);
+
+    // ৮ সেকেন্ড পর ব্যালেন্স আপডেট
+    setTimeout(()=>{
+      user.totalAds++;
+      user.adsWatched++;
+      user.balance += 0.1;
+      updateUI();
+      saveUser();
+    }, 8000);
+  });
+</script>
+
+</body>
+</html>
